@@ -1,0 +1,22 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache & compiled binaries
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Heavy local photo snapshots
+tests/fixtures/snapshots/
+
+# Temporary test scratch & OS files
+tests/test_tmp_fixtures/
+.DS_Store
+Thumbs.db
