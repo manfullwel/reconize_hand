@@ -9,6 +9,7 @@ import json
 import math
 import logging
 from typing import List, Dict, Any, Tuple
+from .biometric_vault import encrypt_biometric, decrypt_biometric
 from .geometry import (
     Point3D, euclidean_distance_3d,
     WRIST, INDEX_MCP, INDEX_TIP, MIDDLE_MCP, MIDDLE_TIP,
@@ -132,11 +133,17 @@ def generate_biometric_signature(
         "stds": stds
     }
 
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(profile, f, indent=2)
+    # Encrypt via AES-256-GCM vault — no plaintext JSON written to disk
+    ok = encrypt_biometric(profile)
+    if ok:
+        logger.info(
+            "Biometric signature encrypted to vault.enc from %d samples "
+            "(AES-256-GCM / PBKDF2-HMAC-SHA512 x600k).",
+            len(samples)
+        )
+    else:
+        logger.error("Vault encryption failed — biometric profile NOT saved.")
 
-    logger.info(f"Generated biometric signature from {len(samples)} samples -> {output_path}")
     return profile
 
 

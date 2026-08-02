@@ -20,3 +20,9 @@ tests/fixtures/snapshots/
 tests/test_tmp_fixtures/
 .DS_Store
 Thumbs.db
+
+# ── SECURITY: Personal biometric config — NEVER commit these ─────────────
+config/
+*.enc
+*.key
+.biometric_key

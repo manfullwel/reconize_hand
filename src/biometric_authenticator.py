@@ -11,32 +11,44 @@ import logging
 from typing import List, Tuple, Dict, Any, Optional
 from .geometry import Point3D
 from .forensic_analyzer import extract_anthropometric_ratios
+from .biometric_vault import decrypt_biometric, migrate_legacy_to_vault
 
 logger = logging.getLogger("AutoCmdCam.BiometricAuth")
 
 
 class HandBiometricAuthenticator:
     def __init__(self, profile_path: str = "config/user_biometric_signature.json", max_z_score: float = 3.0):
-        self.profile_path = profile_path
+        # profile_path kept for API compatibility but is no longer used directly —
+        # the vault handles all I/O through AES-256-GCM encryption.
         self.max_z_score = max_z_score
         self.means: List[float] = []
         self.stds: List[float] = []
         self.authenticated_user: bool = False
+
+        # One-shot migration: if a legacy plaintext JSON exists, encrypt it now
+        migrate_legacy_to_vault()
         self.load_profile()
 
     def load_profile(self) -> bool:
-        if os.path.exists(self.profile_path):
-            try:
-                with open(self.profile_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    self.means = data.get("means", [])
-                    self.stds = data.get("stds", [])
-                    if len(self.means) == 6 and len(self.stds) == 6:
-                        self.authenticated_user = True
-                        logger.info(f"Loaded Forensic Biometric Profile from {self.profile_path}")
-                        return True
-            except Exception as e:
-                logger.warning(f"Could not load biometric profile {self.profile_path}: {e}")
+        """Loads the biometric profile from the local encrypted vault."""
+        try:
+            data = decrypt_biometric()
+            if data is None:
+                logger.info(
+                    "No biometric vault found — operating in permissive mode. "
+                    "Run --scan-hand to calibrate your personal biometric profile."
+                )
+                return False
+
+            self.means = data.get("means", [])
+            self.stds  = data.get("stds", [])
+            if len(self.means) == 6 and len(self.stds) == 6:
+                self.authenticated_user = True
+                logger.info("Biometric profile loaded from encrypted vault.")
+                return True
+
+        except Exception as exc:
+            logger.warning("Could not load biometric vault: %s", exc)
         return False
 
     def authenticate_hand(self, landmarks: List[Point3D]) -> Tuple[bool, float]:
