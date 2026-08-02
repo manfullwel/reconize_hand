@@ -25,4 +25,5 @@ Thumbs.db
 config/
 *.enc
 *.key
+*.dpapi
 .biometric_key
